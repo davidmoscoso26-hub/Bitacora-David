@@ -49,6 +49,7 @@ const ENVELOPES = [
   { id: "gym", name: "Gym", short: "Gym", emoji: "🏋️", color: "#FF6FB5" },
   { id: "proteina", name: "Proteína", short: "Proteína", emoji: "🥤", color: "#38C8E8" },
   { id: "gustos", name: "Gustos personales", short: "Gustos", emoji: "✨", color: "#D9A066" },
+  { id: "varios", name: "Compras varias", short: "Varios", emoji: "🛒", color: "#E8B4B8" },
 ];
 const ENV = Object.fromEntries(ENVELOPES.map(e => [e.id, e]));
 const REIMB = { id: "reembolsable", name: "Reembolsable por la empresa", short: "Reembolsable", emoji: "🔄", color: "#9AA7B8" };
@@ -56,13 +57,14 @@ const REIMB = { id: "reembolsable", name: "Reembolsable por la empresa", short: 
 const REIMB_GROUPS = [
   { id: "fe", name: "Reembolsable · Examen FE", short: "Reemb. · FE", title: "Examen FE", emoji: "🎓", color: "#9AA7B8", hint: "te lo devuelven en unas semanas" },
   { id: "trabajo", name: "Reembolsable · Trabajo (trenes)", short: "Reemb. · Trabajo", title: "Viajes de trabajo", emoji: "🚆", color: "#7FB6E8", hint: "se cobra con el cheque, cada 4 semanas" },
+  { id: "amigos", name: "Me deben · amigos", short: "Me deben", title: "Me deben amigos", emoji: "🤝", color: "#E8C26A", hint: "cuando te lo devuelvan" },
 ];
 const reimbG = id => REIMB_GROUPS.find(g => g.id === id) || REIMB_GROUPS[0];   // los viejos (sin bolsa) eran del FE
 const FIXED = { id: "renta", name: "Renta", short: "Renta", emoji: "🔑", color: "#A8B3C7" };
 
 // montos en centavos
-const TEMPLATE_NORMAL = { comida: 40000, salidas: 15000, transporte: 16000, fijosEc: 10000, lavanderia: 5000, ropa: 6000, aseo: 3000, corte: 2500, gym: 2500, proteina: 2500, gustos: 1500 };
-const TEMPLATE_OCT26 = { comida: 18500, salidas: 6500, transporte: 8000, fijosEc: 5000, aseo: 1500, lavanderia: 2500, ropa: 2000, gym: 6500, proteina: 0, corte: 0, gustos: 1500 };
+const TEMPLATE_NORMAL = { comida: 38000, salidas: 15000, transporte: 16000, fijosEc: 10000, lavanderia: 5000, ropa: 6000, aseo: 3000, corte: 2500, gym: 2500, proteina: 2500, gustos: 1500, varios: 2000 };
+const TEMPLATE_OCT26 = { comida: 18500, salidas: 6500, transporte: 8000, fijosEc: 5000, aseo: 1500, lavanderia: 2500, ropa: 2000, gym: 6500, proteina: 0, corte: 0, gustos: 1500, varios: 0 };
 
 const FUNDS_DEFAULT = {
   instalacion: { name: "Gastos únicos / instalación", short: "Instalación", emoji: "🏠", color: "#7FB5FF", totalCents: 100000,
@@ -138,6 +140,12 @@ function migrate(s) {
     m.envelopes.gustos = { topeCents: g };
     const r = m.envelopes.ropa;
     if (r && r.topeCents === (mk === "2026-10" ? 3500 : 7500)) r.topeCents -= g;
+  });
+  Object.entries(b.months).forEach(([mk, m]) => {      // sobre "Varios": desde diciembre sale de Comida; antes queda en $0 (no mueve lo ya cerrado)
+    if (m.envelopes.varios) return;
+    let v = 0;
+    if (mk >= "2026-12") { v = TEMPLATE_NORMAL.varios; const c = m.envelopes.comida; if (c && c.topeCents === 40000) c.topeCents -= v; }
+    m.envelopes.varios = { topeCents: v };
   });
   { const f = b.funds.instalacion; if (f && f.subcats && !f.subcats.includes("Hogar básico")) f.subcats.splice(f.subcats.length - 1, 0, "Hogar básico"); }
   b.expenses.forEach(e => { e.paymentMethod = normPay(e.paymentMethod); if (e.paid === undefined) e.paid = false; });

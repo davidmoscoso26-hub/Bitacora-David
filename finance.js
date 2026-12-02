@@ -500,8 +500,8 @@ function reimbSheetHTML(g) {
       <button class="row-b" style="display:flex;align-items:center;gap:12px;text-align:left" data-act="edit-expense" data-id="${e.id}"><span class="ico">${G.emoji}</span><span class="row-b"><b>${esc(e.note || G.title)}</b><span>${dayShort(e.date)}</span></span></button>
       <span class="row-r">${money(e.amountCents)}</span>
       <button class="btn-s" data-act="reimb-done" data-id="${e.id}" data-g="${G.id}">Ya llegó</button></div>`).join("") || `<div class="empty"><b>✓</b>Nada pendiente.</div>`}</div>
-    ${L.length ? `<div class="btn-row" style="margin-top:14px"><button class="btn ghost" style="margin:0" data-act="reimb-copy" data-g="${G.id}">⧉ Copiar reporte</button><button class="btn ghost" style="margin:0" data-act="reimb-csv" data-g="${G.id}">⬇ CSV</button></div>
-    <button class="btn" style="margin-top:10px" data-act="reimb-all" data-g="${G.id}">Ya me pagaron los ${L.length} (${money(tot)})</button>` : ""}
+    ${L.length && G.id === "trabajo" ? `<div class="btn-row" style="margin-top:14px"><button class="btn ghost" style="margin:0" data-act="reimb-copy" data-g="${G.id}">⧉ Copiar reporte</button><button class="btn ghost" style="margin:0" data-act="reimb-csv" data-g="${G.id}">⬇ CSV</button></div>` : ""}
+    ${L.length ? `<button class="btn" style="margin-top:10px" data-act="reimb-all" data-g="${G.id}">Ya me pagaron los ${L.length} (${money(tot)})</button>` : ""}
     ${done ? `<p class="hint" style="margin-top:12px">${done} ya ${done === 1 ? "reembolsado" : "reembolsados"} (siguen en el historial).</p>` : ""}`;
 }
 ACTIONS["open-reimb"] = d => openSheet(reimbSheetHTML(d.g));

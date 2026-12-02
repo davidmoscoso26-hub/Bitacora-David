@@ -2,7 +2,7 @@
 /* ===================== cierre de mes y ahorros ===================== */
 const BUDGET_FIRST = "2026-10";
 const MODES = [["keep", "Se queda"], ["save", "Ahorros"], ["drop", "Se deja ir"]];
-const DEFAULT_MODE = { comida: "save", salidas: "save", transporte: "save", gustos: "save", gym: "keep", lavanderia: "keep", aseo: "keep", fijosEc: "keep", ropa: "keep", corte: "keep", proteina: "keep" };
+const DEFAULT_MODE = { comida: "save", salidas: "save", transporte: "save", gustos: "save", varios: "save", gym: "keep", lavanderia: "keep", aseo: "keep", fijosEc: "keep", ropa: "keep", corte: "keep", proteina: "keep" };
 const modeOf = id => state.budget.envMode[id] || DEFAULT_MODE[id] || "drop";
 const monthName = mk => MONTHS[+mk.slice(5) - 1];
 const monthLeft = (mk, id) => effTope(mk, id) - spentEnv(mk, id);

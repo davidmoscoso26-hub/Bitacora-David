@@ -98,7 +98,8 @@ function splitOptions(sel) {
   const o = (k, c) => `<option value="${k}" ${sel === k ? "selected" : ""}>${c.emoji} ${esc(c.short)}</option>`;
   return `<option value="" ${sel ? "" : "selected"} disabled>Elegir sobre…</option>
     <optgroup label="Sobres del mes">${ENVELOPES.map(e => o(catKey("envelope", e.id), e)).join("")}</optgroup>
-    <optgroup label="Fondos del viaje">${Object.entries(state.budget.funds).map(([id, f]) => o(catKey("fund", id), { emoji: f.emoji, short: f.short })).join("")}</optgroup>`;
+    <optgroup label="Fondos del viaje">${Object.entries(state.budget.funds).map(([id, f]) => o(catKey("fund", id), { emoji: f.emoji, short: f.short })).join("")}</optgroup>
+    <optgroup label="Fuera del presupuesto">${REIMB_GROUPS.map(g => o(catKey("reimb", g.id), g)).join("")}</optgroup>`;
 }
 function splitCalc() {
   const last = split.parts.length - 1;
