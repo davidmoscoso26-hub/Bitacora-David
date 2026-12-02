@@ -1,1 +1,172 @@
-[]
+[
+ {
+  "id": "chase-1119-apple",
+  "date": "2026-11-19",
+  "amountCents": 299,
+  "merchant": "APPLE DIGITAL SERVICES",
+  "note": "Apple (suscripción)",
+  "kind": "envelope",
+  "targetId": "gustos",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1123-7eleven",
+  "date": "2026-11-23",
+  "amountCents": 639,
+  "merchant": "7-ELEVEN",
+  "note": "7-Eleven",
+  "kind": "envelope",
+  "targetId": "varios",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1124-almuerzo",
+  "date": "2026-11-24",
+  "amountCents": 1152,
+  "merchant": "ZELLE ALMUERZO",
+  "note": "Almuerzo (Zelle)",
+  "kind": "envelope",
+  "targetId": "comida",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1125-washington",
+  "date": "2026-11-25",
+  "amountCents": 20000,
+  "merchant": "VIAJE WASHINGTON",
+  "note": "Viaje a Washington (buses y Airbnb)",
+  "kind": "fund",
+  "targetId": "thanksgiving",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1127-primark",
+  "date": "2026-11-27",
+  "amountCents": 6810,
+  "merchant": "PRIMARK",
+  "note": "Primark",
+  "kind": "envelope",
+  "targetId": "ropa",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1128-starbucks",
+  "date": "2026-11-28",
+  "amountCents": 435,
+  "merchant": "STARBUCKS",
+  "note": "Starbucks",
+  "kind": "envelope",
+  "targetId": "salidas",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1128-sculpture",
+  "date": "2026-11-28",
+  "amountCents": 2013,
+  "merchant": "SCULPTURE GRDN REST",
+  "note": "Sculpture Garden",
+  "kind": "envelope",
+  "targetId": "salidas",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1128-kellys",
+  "date": "2026-11-28",
+  "amountCents": 1687,
+  "merchant": "KELLYS CAJUN",
+  "note": "Kelly's Cajun",
+  "kind": "envelope",
+  "targetId": "salidas",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1129-walgreens",
+  "date": "2026-11-29",
+  "amountCents": 528,
+  "merchant": "WALGREENS",
+  "note": "Walgreens (compras varias)",
+  "kind": "envelope",
+  "targetId": "varios",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1129-bryant-mi",
+  "date": "2026-11-29",
+  "amountCents": 4480,
+  "merchant": "PTI BRYANTPARKWV",
+  "note": "Bryant Park · mi parte",
+  "kind": "envelope",
+  "targetId": "salidas",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1129-bryant-deben",
+  "date": "2026-11-29",
+  "amountCents": 5000,
+  "merchant": "PTI BRYANTPARKWV",
+  "note": "Bryant Park · lo que me deben",
+  "kind": "reimb",
+  "targetId": "amigos",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1129-starbucks",
+  "date": "2026-11-29",
+  "amountCents": 303,
+  "merchant": "STARBUCKS",
+  "note": "Starbucks",
+  "kind": "envelope",
+  "targetId": "salidas",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1130-7eleven",
+  "date": "2026-11-30",
+  "amountCents": 217,
+  "merchant": "7-ELEVEN",
+  "note": "7-Eleven",
+  "kind": "envelope",
+  "targetId": "varios",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1130-wok",
+  "date": "2026-11-30",
+  "amountCents": 1209,
+  "merchant": "WOK A HOLIC",
+  "note": "Wok A Holic (almuerzo)",
+  "kind": "envelope",
+  "targetId": "comida",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1130-sculpture",
+  "date": "2026-11-30",
+  "amountCents": 1678,
+  "merchant": "SCULPTURE GRDN REST",
+  "note": "Sculpture Garden (almuerzo)",
+  "kind": "envelope",
+  "targetId": "comida",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1201-mta-1",
+  "date": "2026-12-01",
+  "amountCents": 300,
+  "merchant": "MTA NEW YORK CITY TRANSIT",
+  "note": "MTA (tren de trabajo)",
+  "kind": "reimb",
+  "targetId": "trabajo",
+  "pay": "Débito Chase"
+ },
+ {
+  "id": "chase-1201-mta-2",
+  "date": "2026-12-01",
+  "amountCents": 300,
+  "merchant": "MTA NEW YORK CITY TRANSIT",
+  "note": "MTA (tren de trabajo)",
+  "kind": "reimb",
+  "targetId": "trabajo",
+  "pay": "Débito Chase"
+ }
+]

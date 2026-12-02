@@ -68,19 +68,24 @@ async function syncInbox(manual) {
   syncing = true;
   const stamp = msg => { cs.lastSync = Date.now(); cs.lastSyncMsg = msg; saveCS(); };
   try {
-    const r = await fetch(url || "/inbox.json?t=" + Date.now(), { cache: "no-store" });
+    const r = await fetch(url, { cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const arr = await r.json();
     if (!Array.isArray(arr)) throw new Error(arr && arr.error ? arr.error : "respuesta rara");
     let n = 0;
-    arr.forEach(it => {
+    const ingest = (list, mine) => list.forEach(it => {
       if (!it || !it.id || !it.amountCents || state.budget.inboxSeen[it.id]) return;
       if (it.date < "2026-10-16") { state.budget.inboxSeen[it.id] = 1; return; }   // antes de que empezara el presupuesto
       const rule = state.budget.rules[merchKey(it.merchant)];
-      if (rule) { it.kind = rule.kind; it.targetId = rule.targetId; }
+      if (rule && !mine) { it.kind = rule.kind; it.targetId = rule.targetId; }    // lo que yo dejo ya clasificado a mano no se pisa
       if (!it.pay && it.card) it.pay = "";
       state.budget.inboxSeen[it.id] = 1; inbox().push(it); n++;
     });
+    ingest(arr, false);
+    try {   // movimientos que me pasaste a mano (Chase, efectivo…), cargados desde inbox.json
+      const m = await fetch("/inbox.json?t=" + Date.now(), { cache: "no-store" });
+      if (m.ok) { const l = await m.json(); if (Array.isArray(l)) ingest(l, true); }
+    } catch (e) { /* sin archivo manual: nada que hacer */ }
     stamp(n ? `${n} nuevos` : "al día");
     if (n) { if (!sheetOpen()) render(); toast(`${n} ${n === 1 ? "gasto nuevo" : "gastos nuevos"} por clasificar`); }
     else if (manual) { render(); toast("Todo al día, no hay gastos nuevos"); }
