@@ -75,8 +75,8 @@ const OLD_FUND_NAMES = { instalacion: "Gastos unicos / instalacion" };
 
 const CARD = "Tarjeta de crédito";
 const PAYMENTS = [
-  { id: CARD, short: "Tarjeta", emoji: "💳" },
-  { id: "Débito Chase", short: "Débito", emoji: "🏦" },
+  { id: CARD, short: "Pichincha", emoji: "💳" },
+  { id: "Débito Chase", short: "Chase", emoji: "🏦" },
   { id: "Efectivo", short: "Efectivo", emoji: "💵" },
 ];
 function normPay(p) {
