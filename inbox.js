@@ -63,35 +63,41 @@ ACTIONS["edit-inbox"] = d => openAdd({ inboxId: d.id });
 /* ===================== correo → bandeja ===================== */
 let syncing = false;
 async function syncInbox(manual) {
-  const url = (state.settings.inboxUrl || "").trim();
-  if (!url || syncing) return;
+  if (syncing) return;
   syncing = true;
+  const url = (state.settings.inboxUrl || "").trim();
   const stamp = msg => { cs.lastSync = Date.now(); cs.lastSyncMsg = msg; saveCS(); };
-  try {
-    const r = await fetch(url, { cache: "no-store" });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const arr = await r.json();
-    if (!Array.isArray(arr)) throw new Error(arr && arr.error ? arr.error : "respuesta rara");
-    let n = 0;
-    const ingest = (list, mine) => list.forEach(it => {
-      if (!it || !it.id || !it.amountCents || state.budget.inboxSeen[it.id]) return;
-      if (it.date < "2026-10-16") { state.budget.inboxSeen[it.id] = 1; return; }   // antes de que empezara el presupuesto
-      const rule = state.budget.rules[merchKey(it.merchant)];
-      if (rule && !mine) { it.kind = rule.kind; it.targetId = rule.targetId; }    // lo que yo dejo ya clasificado a mano no se pisa
-      if (!it.pay && it.card) it.pay = "";
-      state.budget.inboxSeen[it.id] = 1; inbox().push(it); n++;
-    });
-    ingest(arr, false);
-    try {   // movimientos que me pasaste a mano (Chase, efectivo…), cargados desde inbox.json
-      const m = await fetch("/inbox.json?t=" + Date.now(), { cache: "no-store" });
-      if (m.ok) { const l = await m.json(); if (Array.isArray(l)) ingest(l, true); }
-    } catch (e) { /* sin archivo manual: nada que hacer */ }
-    stamp(n ? `${n} nuevos` : "al día");
-    if (n) { if (!sheetOpen()) render(); toast(`${n} ${n === 1 ? "gasto nuevo" : "gastos nuevos"} por clasificar`); }
-    else if (manual) { render(); toast("Todo al día, no hay gastos nuevos"); }
+  let n = 0, nMine = 0, err = "";
+  const ingest = (list, mine) => list.forEach(it => {
+    if (!it || !it.id || !it.amountCents || state.budget.inboxSeen[it.id]) return;
+    if (it.date < "2026-10-16") { state.budget.inboxSeen[it.id] = 1; return; }   // antes de que empezara el presupuesto
+    const rule = state.budget.rules[merchKey(it.merchant)];
+    if (rule && !mine) { it.kind = rule.kind; it.targetId = rule.targetId; }      // lo que yo dejo ya clasificado a mano no se pisa
+    if (!it.pay && it.card) it.pay = "";
+    state.budget.inboxSeen[it.id] = 1; inbox().push(it); mine ? nMine++ : n++;
+  });
+  try {   // 1) avisos del banco (Pichincha) vía Apps Script
+    if (url) {
+      try {
+        const r = await fetch(url, { cache: "no-store" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const arr = await r.json();
+        if (!Array.isArray(arr)) throw new Error(arr && arr.error ? arr.error : "respuesta rara");
+        ingest(arr, false);
+      } catch (e) { err = e.message; }
+    }
+    // 2) movimientos que me pasaste a mano (Chase, efectivo…), desde inbox.json; no depende de que el correo funcione
+    if (url || !pristine(state)) {
+      try {
+        const m = await fetch("/inbox.json?t=" + Date.now(), { cache: "no-store" });
+        if (m.ok) { const l = await m.json(); if (Array.isArray(l)) ingest(l, true); }
+      } catch (e) { /* sin archivo manual */ }
+    }
+    const total = n + nMine;
+    stamp((total ? `${total} nuevos` : "al día") + (err ? ` · correo con error: ${err}` : ""));
+    if (total) { if (!sheetOpen()) render(); toast(`${total} ${total === 1 ? "gasto nuevo" : "gastos nuevos"} por clasificar`); save(); }
+    else if (manual) { render(); toast(err ? "No pude leer el correo. Revisa el link." : "Todo al día, no hay gastos nuevos", err ? { tone: "warn" } : undefined); }
     else if (ui.tab === "more") render();
-  } catch (e) {
-    if (url) { stamp("error: " + e.message); if (manual) { render(); toast("No pude leer el correo. Revisa el link.", { tone: "warn" }); } }
   } finally { syncing = false; }
 }
 ACTIONS["inbox-sync-now"] = () => syncAll(true);
