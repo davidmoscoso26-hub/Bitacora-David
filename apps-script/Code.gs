@@ -1,6 +1,7 @@
 /**
  * Bitácora · lector de correos del banco
  * 1) Lee los avisos "Notificación de Consumos" de Banco Pichincha en tu Gmail y se los entrega a la app.
+ *    También lee las alertas de compra con tarjeta de débito de Chase.
  * 2) Guarda una copia de tus datos en tu Google Drive para que celular y web vean lo mismo.
  */
 
@@ -10,13 +11,18 @@ const TOKEN = "CAMBIA-ESTA-CLAVE";
 const REMITENTE = "servicios@tarjetasbancopichincha.com";
 const DIAS = 30;                       // cuántos días hacia atrás revisa
 const TARJETAS = { "948": "Tarjeta de crédito" };   // últimos 4 dígitos -> forma de pago en la app
+const CHASE_PAGO = "Débito Chase";    // forma de pago en la app para las compras con la débito de Chase
+const CHASE_BUSQUEDA = 'from:chase.com subject:"transacción de tarjeta de débito"';
 
 // Sobre sugerido según el comercio. Lo que no coincida llega "sin sobre" y lo eliges tú
 // (la app se acuerda de lo que elijas para la próxima vez).
 const REGLAS = [
   [/LIDL|H MART|HMART|ALDI|TRADER JOE|SHOPRITE|WHOLE FOODS|STOP & SHOP|PATHMARK|FOOD BAZAAR/i, "envelope", "comida"],
   [/NJTRANSIT|NJ TRANSIT|MTA|OMNY|UBER|LYFT|PATH |NYCT/i, "envelope", "transporte"],
-  [/H&M|ZARA|UNIQLO|OLD NAVY|GAP /i, "envelope", "ropa"],
+  [/H&M|ZARA|UNIQLO|OLD NAVY|GAP |PRIMARK/i, "envelope", "ropa"],
+  [/WALGREENS|CVS|DUANE READE|RITE AID|7-ELEVEN|7 ELEVEN|TARGET|WALMART/i, "envelope", "varios"],
+  [/STARBUCKS|DUNKIN|MCDONALD|BURGER KING|CHIPOTLE|RESTAURANT|PIZZA|COFFEE|CAFE /i, "envelope", "salidas"],
+  [/APPLE\.COM|APPLE DIGITAL|ITUNES|SPOTIFY|NETFLIX/i, "envelope", "gustos"],
   [/MARSHALLS|TJ MAXX|ROSS |IKEA|HOME DEPOT/i, "fund", "instalacion"],
   [/PLANET FITNESS|GYM|FITNESS/i, "envelope", "gym"],
   [/LAUNDR|LAVANDER/i, "envelope", "lavanderia"],
@@ -74,8 +80,40 @@ function gastos_() {
     cache.put("m" + id, JSON.stringify(it), 21600);
     items.push(it);
   }));
+  // alertas de compra con débito de Chase
+  GmailApp.search(`${CHASE_BUSQUEDA} newer_than:${DIAS}d`, 0, 40).forEach(h => h.getMessages().forEach(m => {
+    const id = m.getId();
+    let it = cache.get("m" + id);
+    it = it ? JSON.parse(it) : parsearChase_(m);
+    if (!it) return;
+    cache.put("m" + id, JSON.stringify(it), 21600);
+    items.push(it);
+  }));
   items.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   return items;
+}
+
+// "Realizaste una transacción con tarjeta de débito de $3.00 con MTA*NYCT PAYGO  Cuenta que termina en (...7365) ..."
+function parsearChase_(m) {
+  const t = m.getPlainBody().replace(/[|\s]+/g, " ");
+  const x = t.match(/tarjeta de d[ée]bito de \$\s*([\d,]+(?:\.\d{1,2})?) con (.+?) Cuenta que termina/i);
+  if (!x) return null;                             // otro tipo de alerta de Chase
+  const cents = Math.round(parseFloat(x[1].replace(/,/g, "")) * 100);
+  if (!cents) return null;
+  const merchant = x[2].trim();
+  const f = m.getDate();
+  const regla = REGLAS.find(r => r[0].test(merchant));
+  return {
+    id: m.getId(),
+    amountCents: cents,
+    date: Utilities.formatDate(f, "America/New_York", "yyyy-MM-dd"),
+    time: Utilities.formatDate(f, "America/New_York", "HH:mm"),
+    merchant: merchant,
+    note: bonito_(merchant),
+    kind: regla ? regla[1] : null,
+    targetId: regla ? regla[2] : null,
+    pay: CHASE_PAGO,
+  };
 }
 
 function parsear_(m) {
