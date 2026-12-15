@@ -75,6 +75,9 @@ const FUNDS_DEFAULT = {
 };
 const OLD_FUND_NAMES = { instalacion: "Gastos unicos / instalacion" };
 
+// Balance: con cuánto llegué, la meta y los cheques que van entrando (todo en centavos)
+const BAL_DEFAULT = { arrival: "2026-10-16", departure: "2027-06-18", startCents: null, goalCents: 1800000, incomes: [] };
+
 const CARD = "Tarjeta de crédito";
 const PAYMENTS = [
   { id: CARD, short: "Pichincha", emoji: "💳" },
@@ -162,6 +165,9 @@ function migrate(s) {
     b.recurring.push({ id: "rec-renta", name: "Renta", amountCents: 100000, kind: "fixed", targetId: "renta", day: 1, paymentMethod: "", fromMonth: "2026-11", active: true });
   }
   b.recurringDone["rec-renta:2026-10"] = true; // octubre ya está pagado
+
+  s.balance = Object.assign(clone(BAL_DEFAULT), s.balance || {});
+  if (!Array.isArray(s.balance.incomes)) s.balance.incomes = [];
 
   s.settings = Object.assign({ theme: "auto", carryOver: false, lastPayment: "", inboxUrl: "" }, s.settings || {});
   s.version = 2;
@@ -252,6 +258,7 @@ const ICON = {
   home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
   list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
   chart: '<path d="M5 20v-6M12 20V5M19 20V10"/>',
+  wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M15.5 13.5h.01"/>',
   more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
 };

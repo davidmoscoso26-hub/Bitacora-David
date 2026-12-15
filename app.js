@@ -6,6 +6,7 @@ const TABS = [
   { id: "home", label: "Gastos", icon: "home" },
   { id: "history", label: "Historial", icon: "list" },
   { id: "plus" },
+  { id: "balance", label: "Balance", icon: "wallet" },
   { id: "summary", label: "Resumen", icon: "chart" },
   { id: "more", label: "Más", icon: "more" },
 ];
@@ -22,6 +23,7 @@ function render() {
   let html;
   if (ui.tab === "home") html = viewHome();
   else if (ui.tab === "history") html = viewHistory();
+  else if (ui.tab === "balance") html = viewBalance();
   else if (ui.tab === "summary") html = viewSummary();
   else if (ui.sub === "habits") html = viewHabits();
   else if (ui.sub === "exercise") html = viewExercise();
