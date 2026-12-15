@@ -46,8 +46,15 @@ function balData(now = new Date()) {
   const fundsLeft = Object.entries(state.budget.funds).reduce((t, [id, f]) => t + Math.max(0, (f.totalCents || 0) - fundSpent(id)), 0);
   const lastInc = inc[inc.length - 1], payDays = 28;
   const nextPays = Math.max(0, Math.floor((dep - dparse(lastInc.date)) / DAY_MS / payDays));
-  const futureInc = nextPays * lastInc.amountCents;
-  out.daysLeft = daysLeft; out.monthsLeft = monthsLeft; out.burn = burn; out.futureRent = futureRent; out.fundsLeft = fundsLeft; out.futureInc = futureInc; out.nextPays = nextPays;
+  // los primeros cheques van a la tarifa vieja y desde el cheque #raiseFrom a la nueva (ej. $24/h -> $30/h)
+  const rateAt = i => i >= B.raiseFrom ? B.rateNew : B.rateOld;
+  let futureInc = 0, atOld = 0, atNew = 0;
+  for (let k = 1; k <= nextPays; k++) {
+    const i = inc.length + k;
+    futureInc += Math.round(lastInc.amountCents * rateAt(i) / rateAt(inc.length));
+    if (i >= B.raiseFrom) atNew++; else atOld++;
+  }
+  out.daysLeft = daysLeft; out.monthsLeft = monthsLeft; out.burn = burn; out.futureRent = futureRent; out.fundsLeft = fundsLeft; out.futureInc = futureInc; out.nextPays = nextPays; out.atOld = atOld; out.atNew = atNew;
   out.projected = out.expected + futureInc - futureRent - fundsLeft - burn * monthsLeft;
   out.allowed = monthsLeft > 0 ? (out.expected + futureInc - futureRent - fundsLeft - B.goalCents) / monthsLeft : 0;   // cuánto puedes gastar al mes en sobres para llegar justo a la meta
   return out;
@@ -90,7 +97,7 @@ function viewBalance() {
         <div class="mini"><b class="mono">${money(D.burn)}</b><span>gastas al mes en sobres (ritmo real)</span></div>
         <div class="mini"><b class="mono">${money(Math.max(0, D.allowed))}</b><span>puedes gastar al mes para llegar a la meta</span></div></div>
       <div class="insights"><div class="insight"><i>${ok ? "🎯" : "⚠️"}</i><span>${ok ? `Si sigues así llegas con ${money(gap)} de más sobre tu meta.` : `Si sigues así llegas con ${money(gap)} menos de tu meta${D.allowed > 0 ? `. Para llegar tendrías que bajar a ${money(D.allowed)} al mes en sobres` : ""}.`}</span></div>
-        <div class="insight"><i>🧮</i><span>Supuestos: ${D.nextPays} cheques más de ${money(D.inc[D.inc.length - 1].amountCents)} cada 4 semanas, renta de ${money(D.rent)} al mes (${money(D.futureRent)} hasta salir) y ${money(D.fundsLeft)} que te quedan en fondos de viaje.</span></div></div>
+        <div class="insight"><i>🧮</i><span>Supuestos: te faltan ${D.nextPays} cheques cada 4 semanas (${D.atOld} a $${(B.rateOld / 100).toFixed(0)}/h y ${D.atNew} a $${(B.rateNew / 100).toFixed(0)}/h, con las mismas horas que tu último cheque), renta de ${money(D.rent)} al mes (${money(D.futureRent)} hasta salir) y ${money(D.fundsLeft)} que te quedan en fondos de viaje.</span></div></div>
       <button class="btn ghost" style="margin-top:12px" data-act="bal-open">Editar mis números</button></section>`;
   }
 
@@ -116,6 +123,7 @@ function balSheet() {
     <label class="field"><span>Con cuánto llegué ($)</span><input class="inp mono" inputmode="decimal" placeholder="0.00" data-in="b-start" value="${B.startCents !== null && B.startCents !== undefined ? (B.startCents / 100).toFixed(2) : ""}"></label>
     <label class="field"><span>Meta de ahorro al salir ($)</span><input class="inp mono" inputmode="decimal" placeholder="18000" data-in="b-goal" value="${(B.goalCents / 100).toFixed(2)}"></label>
     <label class="field"><span>Fecha de salida</span><input class="inp mono" type="date" data-in="b-dep" value="${esc(B.departure)}"></label>
+    <div class="btn-row"><label class="field" style="margin-top:14px"><span>$/h al inicio</span><input class="inp mono" inputmode="decimal" data-in="b-r1" value="${(B.rateOld / 100).toFixed(2)}"></label><label class="field" style="margin-top:14px"><span>$/h después</span><input class="inp mono" inputmode="decimal" data-in="b-r2" value="${(B.rateNew / 100).toFixed(2)}"></label><label class="field" style="margin-top:14px"><span>Desde cheque #</span><input class="inp mono" type="number" min="2" max="30" data-in="b-rf" value="${B.raiseFrom}"></label></div>
     <p class="lbl">Cheques recibidos (neto)</p>
     ${L || `<p class="hint" style="margin-bottom:10px">Todavía no hay ninguno.</p>`}
     <div class="btn-row" style="align-items:end"><label class="field" style="margin:0"><span>Monto ($)</span><input class="inp mono" inputmode="decimal" placeholder="0.00" data-in="b-ia" id="bIa"></label><label class="field" style="margin:0"><span>Fecha</span><input class="inp mono" type="date" data-in="b-id" id="bId" value="${todayKey()}"></label></div>
@@ -127,6 +135,9 @@ ACTIONS["bal-open"] = () => { balDraftInit(); balSheet(); };
 INPUTS["b-start"] = t => { state.balance.startCents = t.value.trim() === "" ? null : (parseCents(t.value) ?? state.balance.startCents); save(); refresh(); };
 INPUTS["b-goal"] = t => { const c = parseCents(t.value); if (c) { state.balance.goalCents = c; save(); refresh(); } };
 INPUTS["b-dep"] = t => { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { state.balance.departure = t.value; save(); refresh(); } };
+INPUTS["b-r1"] = t => { const c = parseCents(t.value); if (c) { state.balance.rateOld = c; save(); refresh(); } };
+INPUTS["b-r2"] = t => { const c = parseCents(t.value); if (c) { state.balance.rateNew = c; save(); refresh(); } };
+INPUTS["b-rf"] = t => { const n = parseInt(t.value, 10); if (n >= 2) { state.balance.raiseFrom = n; save(); refresh(); } };
 INPUTS["b-ia"] = t => { bdraft.ia = t.value; };
 INPUTS["b-id"] = t => { bdraft.id = t.value; };
 ACTIONS["bal-inc-add"] = () => {

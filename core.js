@@ -76,7 +76,7 @@ const FUNDS_DEFAULT = {
 const OLD_FUND_NAMES = { instalacion: "Gastos unicos / instalacion" };
 
 // Balance: con cuánto llegué, la meta y los cheques que van entrando (todo en centavos)
-const BAL_DEFAULT = { arrival: "2026-10-16", departure: "2027-06-18", startCents: null, goalCents: 1800000, incomes: [] };
+const BAL_DEFAULT = { arrival: "2026-10-16", departure: "2027-06-18", startCents: null, goalCents: 1800000, incomes: [], rateOld: 2400, rateNew: 3000, raiseFrom: 4 };
 
 const CARD = "Tarjeta de crédito";
 const PAYMENTS = [
