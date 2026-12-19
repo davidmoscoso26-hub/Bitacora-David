@@ -130,6 +130,7 @@ function migrate(s) {
   b.transfers = b.transfers || [];
   b.recurringDone = b.recurringDone || {};
   b.inbox = b.inbox || []; b.inboxSeen = b.inboxSeen || {}; b.rules = b.rules || {};
+  b.cardPaid = b.cardPaid || {};
   b.closes = b.closes || {}; b.envMode = b.envMode || {}; b.savingsMoves = b.savingsMoves || [];
   Object.entries(FUNDS_DEFAULT).forEach(([fid, def]) => {
     const f = b.funds[fid] = b.funds[fid] || clone(def);

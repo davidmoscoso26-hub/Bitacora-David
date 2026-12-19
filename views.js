@@ -66,7 +66,7 @@ function viewHome() {
   ${inboxBanner()}
   ${sug.map((s, i) => `<div class="alert"><span style="font-size:22px">⚠️</span><p><b>${esc(ENV[s.to].short)}</b> se pasó ${money(s.need)}. <b>${esc(ENV[s.from].short)}</b> tiene holgura.</p>
     <button class="btn-s" data-act="do-suggest" data-i="${i}">Mover ${moneyR(s.cents)}</button></div>`).join("")}
-  ${unpaidTotal > 0 ? `<button class="cardbal" data-act="open-card"><span class="ico">💳</span><div><b>Debes ${money(unpaidTotal)} en la tarjeta</b><span>${unpaid.length} ${unpaid.length === 1 ? "gasto" : "gastos"} sin pagar · toca para marcarlos</span></div><span class="chev muted">›</span></button>` : ""}
+  ${unpaidTotal > 0 ? `<button class="cardbal" data-act="open-card"><span class="ico">💳</span><div><b>Debes ${money(unpaidTotal)} en la tarjeta</b><span>${unpaid.length} ${unpaid.length === 1 ? "gasto" : "gastos"} sin pagar · toca para cuadrar por mes</span></div><span class="chev muted">›</span></button>` : ""}
   <section class="sec"><div class="sec-h"><h2 class="display">Sobres del mes</h2><span>toca uno para ver el detalle</span></div><div class="grid2">${tiles}</div></section>
   <section class="sec"><div class="sec-h"><h2 class="display">Fondos del viaje</h2><span>no se reinician</span></div>${funds}</section>
   ${reimbSection()}`;
@@ -217,6 +217,7 @@ function viewSummary() {
     <p class="hint" style="margin-top:10px">${T.left >= 0 ? `${isCur ? "Te quedan" : "Sobraron"} <b style="color:var(--text)">${money(T.left)}</b>${isCur ? "" : " → van a ahorro"}` : `Te pasaste <b style="color:var(--over)">${money(-T.left)}</b>`}${rent ? ` · renta ${money(rent)} aparte` : ""}</p>
     <div class="insights">${ins.map(x => `<div class="insight"><i>${x.i}</i><span>${esc(x.t)}</span></div>`).join("")}</div>
   </section>
+  ${monthAllCard(mk)}
   <section class="card"><h3 class="display">Dónde se fue tu plata</h3>${donut}</section>
   <section class="card"><h3 class="display">Presupuesto vs real</h3><div class="bvr">${bvr || `<p class="hint">Sin sobres con presupuesto.</p>`}</div></section>
   <section class="card"><h3 class="display">Gasto acumulado vs ritmo ideal</h3>${lineChart(mk)}<p class="hint" style="margin-top:8px">Línea sólida: lo que llevas. Línea punteada: lo que deberías llevar.</p></section>
@@ -260,6 +261,7 @@ ACTIONS["csv-all"] = () => { exportCSV(null); toast("CSV descargado"); };
 function analysisText(mk) {
   const L = [], $m = c => money(c);
   L.push(`# Gastos de ${MONTHS[+mk.slice(5) - 1]} ${mk.slice(0, 4)} (Bitácora)`);
+  { const M = monthAll(mk); L.push(`Gasto real del mes (todo junto): ${$m(M.real)} = sobres ${$m(M.env)} + renta/fijos ${$m(M.fixed)} + fondos especiales ${$m(M.fund)}${M.reimb ? `. Aparte, reembolsables: ${$m(M.reimb)}` : ""}.`); }
   const first = sortExp(exps().filter(e => inMonth(e, mk))).slice(-1)[0];
   if (first && mk === "2026-10") L.push("Nota: octubre es parcial, del 16 al 31 (llegué a NJ el 16).");
   L.push("", "## Sobres: presupuesto vs real");

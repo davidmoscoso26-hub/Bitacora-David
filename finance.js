@@ -393,15 +393,57 @@ ACTIONS["open-tf"] = d => {
 ACTIONS["undo-tf"] = d => { state.budget.transfers = state.budget.transfers.filter(x => x.id !== d.id); save(); closeSheet(); refresh(); toast("Transferencia revertida"); };
 
 /* ===================== tarjeta de crédito ===================== */
+// cuadre por mes: lo cargado a la tarjeta en el mes contra lo que pagaste al banco
+const cardMonth = mk => { const list = exps().filter(e => e.paymentMethod === CARD && inMonth(e, mk)); return { list, charged: list.reduce((s, e) => s + e.amountCents, 0), unpaid: list.filter(e => !e.paid) }; };
+let cdraft = {};
+function cardMonthHTML(mk) {
+  const C = cardMonth(mk), saved = (state.budget.cardPaid || {})[mk], closed = !C.unpaid.length;
+  const val = cdraft[mk] !== undefined ? cdraft[mk] : (saved !== undefined ? (saved / 100).toFixed(2) : "");
+  return `<div class="card" style="margin:12px 0 0;padding:14px" id="cm-${mk}">
+    <div class="bvr-h" style="margin-bottom:8px"><b>${MONTHS[+mk.slice(5) - 1]} ${mk.slice(0, 4)}</b><span class="mono">${money(C.charged)} · ${C.list.length} ${C.list.length === 1 ? "compra" : "compras"}</span></div>
+    ${closed
+      ? `<p class="hint">✓ Cerrado${saved !== undefined ? ` · pagaste ${money(saved)}` : ""}</p><button class="btn ghost" style="margin-top:8px;min-height:42px" data-act="card-reopen" data-mk="${mk}">Reabrir</button>`
+      : `<label class="field" style="margin-top:0"><span>Pagué este mes al banco ($)</span><input class="inp mono" inputmode="decimal" placeholder="${(C.charged / 100).toFixed(2)}" data-in="card-pay" data-mk="${mk}" value="${esc(val)}"></label>
+         <p class="hint" id="cd-${mk}" style="margin-top:8px"></p><div id="cb-${mk}"></div>`}
+  </div>`;
+}
+function paintCardMonth(mk) {
+  const C = cardMonth(mk), el = $("#cd-" + mk), bt = $("#cb-" + mk); if (!el || !bt) return;
+  const paid = parseCents(cdraft[mk]);
+  if (!paid) { el.innerHTML = `Te falta pagar <b style="color:var(--text)">${money(C.unpaid.reduce((s, e) => s + e.amountCents, 0))}</b>. Escribe lo que pagaste y te digo si cuadra.`; bt.innerHTML = `<button class="btn ghost" style="min-height:42px" data-act="card-view" data-mk="${mk}">Ver las compras de este mes</button>`; return; }
+  const diff = C.charged - paid;
+  if (Math.abs(diff) <= 1) { el.innerHTML = `<b style="color:var(--ok)">✓ Cuadra</b>: lo cargado y lo pagado son iguales.`; bt.innerHTML = `<button class="btn" style="min-height:46px" data-act="card-close" data-mk="${mk}">Cerrar ${MONTHS[+mk.slice(5) - 1].toLowerCase()}</button>`; return; }
+  el.innerHTML = diff > 0
+    ? `<b style="color:var(--over)">No cuadra:</b> en la app hay ${money(diff)} más de lo que pagaste. Puede ser una compra de otro método o una que ya devolvieron.`
+    : `<b style="color:var(--over)">No cuadra:</b> pagaste ${money(-diff)} más de lo que tengo anotado. Puede faltar una compra, o fueron intereses o cargos del banco.`;
+  bt.innerHTML = `<div class="btn-row"><button class="btn ghost" style="min-height:42px" data-act="card-view" data-mk="${mk}">Ver compras</button><button class="btn ghost" style="min-height:42px" data-act="card-close" data-mk="${mk}">Cerrar igual</button></div>`;
+}
 ACTIONS["open-card"] = () => {
-  const list = sortExp(cardUnpaid()), total = list.reduce((s, e) => s + e.amountCents, 0);
+  const total = cardUnpaid().reduce((s, e) => s + e.amountCents, 0);
+  const mks = [...new Set(exps().filter(e => e.paymentMethod === CARD).map(e => e.date.slice(0, 7)))].sort().reverse();
   openSheet(`
     <div class="sheet-h"><h3>Tarjeta de crédito</h3><button class="x" data-act="close-sheet" aria-label="Cerrar">✕</button></div>
     <p class="sheet-num display" style="margin-top:10px">${money(total)}<small>por pagar</small></p>
-    <p class="hint" style="margin-top:8px">Suma de lo que pagaste con tarjeta y aún no marcaste como pagado.</p>
-    <div class="list" style="margin-top:14px">${list.length ? list.map(expRow).join("") : `<p class="empty"><b>✅</b>No debes nada en la tarjeta.</p>`}</div>
-    ${list.length ? `<button class="btn" data-act="pay-card">Marcar todo como pagado</button>` : ""}`);
+    <p class="hint" style="margin-top:8px">Por mes: escribe cuánto pagaste al banco. Si cuadra con lo que anotaste, ciérralo y esas compras quedan pagadas.</p>
+    ${mks.map(cardMonthHTML).join("") || `<p class="empty"><b>✅</b>Aún no hay compras con la tarjeta.</p>`}
+    ${total > 0 ? `<button class="btn ghost" style="margin-top:14px" data-act="pay-card">Marcar todo como pagado (sin cuadrar)</button>` : ""}`);
+  mks.forEach(mk => { if (cardMonth(mk).unpaid.length) paintCardMonth(mk); });
 };
+INPUTS["card-pay"] = t => { cdraft[t.dataset.mk] = t.value; paintCardMonth(t.dataset.mk); };
+ACTIONS["card-close"] = d => {
+  const mk = d.mk, C = cardMonth(mk), paid = parseCents(cdraft[mk]), today = todayKey();
+  if (!state.budget.cardPaid) state.budget.cardPaid = {};
+  const prev = state.budget.cardPaid[mk], ids = C.unpaid.map(e => e.id);
+  exps().forEach(e => { if (ids.includes(e.id)) { e.paid = true; e.paidDate = today; } });
+  if (paid) state.budget.cardPaid[mk] = paid;
+  delete cdraft[mk]; save(); refresh(); ACTIONS["open-card"]();
+  toast(`${MONTHS[+mk.slice(5) - 1]} cerrado`, { action: "Deshacer", fn: () => { exps().forEach(e => { if (ids.includes(e.id)) { e.paid = false; delete e.paidDate; } }); if (prev === undefined) delete state.budget.cardPaid[mk]; else state.budget.cardPaid[mk] = prev; save(); refresh(); } });
+};
+ACTIONS["card-reopen"] = d => {
+  cardMonth(d.mk).list.forEach(e => { e.paid = false; delete e.paidDate; });
+  save(); refresh(); ACTIONS["open-card"]();
+};
+ACTIONS["card-view"] = d => { hist.mk = d.mk; hist.pay = CARD; hist.cat = ""; hist.q = ""; closeSheet(); ui.tab = "history"; ui.sub = null; render(); window.scrollTo(0, 0); };
 ACTIONS["pay-card"] = () => {
   const ids = cardUnpaid().map(e => e.id), today = todayKey();
   exps().forEach(e => { if (ids.includes(e.id)) { e.paid = true; e.paidDate = today; } });

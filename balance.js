@@ -60,6 +60,23 @@ function balData(now = new Date()) {
   return out;
 }
 
+// todo lo que gasté en un mes: presupuesto + renta + fondos especiales (los reembolsables van aparte)
+function monthAll(mk) {
+  const L = exps().filter(e => inMonth(e, mk)), fundsBy = {};
+  L.filter(e => e.kind === "fund").forEach(e => { fundsBy[e.targetId] = (fundsBy[e.targetId] || 0) + e.amountCents; });
+  const env = sumC(L.filter(e => e.kind === "envelope")), fixed = sumC(L.filter(e => e.kind === "fixed")), fund = sumC(L.filter(e => e.kind === "fund")), reimb = sumC(L.filter(e => e.kind === "reimb"));
+  return { env, fixed, fund, fundsBy, reimb, real: env + fixed + fund };
+}
+function monthAllCard(mk) {
+  const M = monthAll(mk); if (!M.real && !M.reimb) return "";
+  const rows = [["🛒", "Sobres del presupuesto", M.env], ["🔑", "Renta y fijos", M.fixed], ...Object.entries(M.fundsBy).map(([id, c]) => { const k = catOf("fund", id); return [k.emoji, "Fondo · " + k.short, c]; })].filter(r => r[2] > 0);
+  return `<section class="card"><h3 class="display">Gasto real del mes</h3>
+    <div class="headline"><span class="n display">${money(M.real)}</span><span class="of">todo junto</span></div>
+    <p class="hint" style="margin:6px 0 12px">Presupuesto, renta y fondos especiales (viajes, regalos…).</p>
+    <div class="list">${rows.map(r => `<div class="prog-row"><span>${r[0]} ${esc(r[1])}</span><b class="mono">${money(r[2])}</b></div>`).join("")}</div>
+    ${M.reimb ? `<p class="hint" style="margin-top:10px">Aparte: ${money(M.reimb)} de reembolsables que te devuelven. No cuentan aquí.</p>` : ""}</section>`;
+}
+
 const pct = (a, b) => b > 0 ? Math.max(0, Math.min(100, a / b * 100)) : 0;
 
 function viewBalance() {
@@ -79,7 +96,7 @@ function viewBalance() {
 
   const monthRows = D.months.map(m => {
     const over = m.spent > m.plan, w = pct(m.spent, Math.max(m.plan, m.spent));
-    return `<div class="bvr-row" style="--c:${over ? "var(--over)" : "var(--ok)"}"><div class="bvr-h"><b>${MONTHS[+m.mk.slice(5) - 1]} ${m.cur ? "· en curso" : ""}</b><span class="mono">${moneyR(m.spent)} / ${moneyR(m.plan)}${over ? ` <i class="over-flag" style="font-style:normal">+${moneyR(m.spent - m.plan)}</i>` : ""}${m.fund ? ` · viajes ${moneyR(m.fund)}` : ""}</span></div><div class="bar"><i style="width:${w}%"></i></div></div>`;
+    return `<div class="bvr-row" style="--c:${over ? "var(--over)" : "var(--ok)"}"><div class="bvr-h"><b>${MONTHS[+m.mk.slice(5) - 1]} ${m.cur ? "· en curso" : ""}</b><span class="mono">${moneyR(m.spent)} / ${moneyR(m.plan)}${over ? ` <i class="over-flag" style="font-style:normal">+${moneyR(m.spent - m.plan)}</i>` : ""}${m.fund ? ` · con fondos ${moneyR(m.spent + m.fund)}` : ""}</span></div><div class="bar"><i style="width:${w}%"></i></div></div>`;
   }).join("");
 
   let goal;
@@ -109,7 +126,7 @@ function viewBalance() {
     <div style="margin-top:14px">${donut}</div></section>
   <section class="card"><h3 class="display">Por dónde pagué</h3><div class="bvr">${payRows}</div></section>
   ${goal}
-  <section class="card"><h3 class="display">Mes a mes</h3><p class="hint" style="margin:4px 0 12px">Renta + sobres contra lo que tenías planeado. Los viajes van aparte.</p><div class="bvr">${monthRows}</div></section>`;
+  <section class="card"><h3 class="display">Mes a mes</h3><p class="hint" style="margin:4px 0 12px">Renta + sobres contra lo que tenías planeado. Si hubo fondos (viajes, regalos), te muestro también el total con ellos.</p><div class="bvr">${monthRows}</div></section>`;
 }
 
 /* --- mis números --- */
